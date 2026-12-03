@@ -7,7 +7,7 @@ body.kind-app {
 /* Kopfzeile mit großem Zurück-Knopf */
 .app-kopf {
   display: flex; align-items: center; gap: 24px; padding: 12px 24px;
-  background: var(--gruen); color: var(--weiss); min-height: 80px;
+  background: var(--kopf, var(--gruen)); color: var(--weiss); min-height: 80px;
 }
 .app-kopf h1 { margin: 0; font-size: 34px; flex: 1; }
 .zurueck-knopf {

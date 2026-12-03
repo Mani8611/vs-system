@@ -477,4 +477,12 @@ $("nochmal").addEventListener("click", blasenStarten);
 window.addEventListener("pagehide", kameraAus);
 
 spiegelLeisteBauen();
+// „Zurück“ in einem Spiel, bei den Fotos oder am Ende führt zur Auswahl, erst von dort zur Startseite
+KsApp.ebeneZurueck = () => {
+  if (!$("auswahl").hidden) return false;
+  modus = null;
+  zeigen("auswahl");
+  return true;
+};
+
 KsApp.start("kamera");

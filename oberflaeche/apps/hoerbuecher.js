@@ -65,7 +65,6 @@ function alsGehoert(url) {
 function zeigen(ansicht) {
   $("regal").hidden = ansicht !== "regal";
   $("liste").hidden = ansicht !== "liste";
-  $("regal-knopf").hidden = ansicht === "regal";
   if (ansicht === "regal") weiterZeigen();
 }
 
@@ -314,7 +313,14 @@ function lebenszeichen() {
 }
 setInterval(lebenszeichen, 30000);
 
-$("regal-knopf").addEventListener("click", () => zeigen("regal"));
+// „Zurück“ in einer Reihe oder einem Hörbuch führt zum Regal, erst von dort zur Startseite
+KsApp.ebeneZurueck = () => {
+  if (!$("liste").hidden) {
+    zeigen("regal");
+    return true;
+  }
+  return false;
+};
 window.addEventListener("pagehide", () => {
   if (aktuell && !audio.paused) positionMerken(aktuell.eintraege[aktuell.index].url, audio.currentTime);
 });

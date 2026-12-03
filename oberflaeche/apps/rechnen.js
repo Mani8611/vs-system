@@ -216,6 +216,7 @@ function weiter() {
 }
 
 function rundeEnde() {
+  if ($("spiel").hidden) return;   // Kind ist inzwischen mit „Zurück“ zur Auswahl gegangen
   const richtig = ergebnisse.filter((e) => e === true).length;
   $("spiel").hidden = true;
   $("ende").hidden = false;
@@ -252,5 +253,12 @@ document.addEventListener("keydown", (e) => {
 $("nochmal").addEventListener("click", () => rundeStarten(art));
 $("andere").addEventListener("click", auswahlZeigen);
 $("sterne").textContent = `⭐ ${sterne}`;
+
+// „Zurück“ im Spiel oder am Ende führt zur Auswahl, erst von dort zur Startseite
+KsApp.ebeneZurueck = () => {
+  if (!$("auswahl").hidden) return false;
+  auswahlZeigen();
+  return true;
+};
 
 KsApp.start("rechnen").then(auswahlZeigen);

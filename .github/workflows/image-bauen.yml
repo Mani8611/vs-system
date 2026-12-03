@@ -69,6 +69,15 @@ jobs:
           url=$(echo "$liste" | python3 -c "import json,sys; print(json.load(sys.stdin)['buecher'][0]['kapitel'][0]['url'])")
           test "$(curl -fsS -o /dev/null -r 100-199 -w '%{http_code} %{size_download}' "http://127.0.0.1:8411$url")" = "206 100"
           curl $j -d "{\"token\":\"$token\"}" http://127.0.0.1:8411/api/eltern/uebersicht | python3 -c "import json,sys; print(json.load(sys.stdin)['hoeren'])"
+          # Farbe der Kopfleiste wählen, unbekannte Farbe ablehnen
+          curl $j -d '{"farbe":"lila"}' http://127.0.0.1:8411/api/kopffarbe
+          test "$(curl -fsS http://127.0.0.1:8411/api/status | python3 -c "import json,sys; print(json.load(sys.stdin)['kopf_farbe'])")" = "#5B2A86"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H Content-Type:application/json -d '{"farbe":"gold"}' http://127.0.0.1:8411/api/kopffarbe)" = 400
+          # Tätigkeiten: Programmstart und Lebenszeichen erscheinen in der Übersicht der Eltern
+          curl $j -d '{"app":"rechnen"}' http://127.0.0.1:8411/api/starten
+          curl -fsS -o /dev/null "http://127.0.0.1:8411/api/status?app=rechnen"
+          curl $j -d "{\"token\":\"$token\"}" http://127.0.0.1:8411/api/eltern/uebersicht \
+            | python3 -c "import json,sys; t=json.load(sys.stdin)['tage'][-1]; print(t); assert t['starts'][-1]['id']=='rechnen'"
       - name: Hörspiel-Reihen erreichbar? (Internet – Fehler nur als Hinweis)
         continue-on-error: true
         run: |

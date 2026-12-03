@@ -1,13 +1,13 @@
 #!/usr/bin/python3
-"""Kinder-Stick – „Fertig“-Fenster für Programme ohne eigenen Zurück-Weg.
+"""Kinder-Stick – „Zurück“-Fenster für Programme ohne eigenen Zurück-Weg.
 
-Startet ein Programm und legt die Kopfleiste des Sticks (kopfleiste.py: „⬅ Fertig“ links,
+Startet ein Programm und legt die Kopfleiste des Sticks (kopfleiste.py: „⬅ Zurück“ links,
 Restzeit rechts, ▲ Einklappen) über den oberen Rand des Programms. Die Leiste ist ein eigenes,
 immer oben liegendes Fenster über die ganze Breite (Fensterregel in
 /usr/share/gnome-kiosk/window-config.ini, Titel „Kinderstick-Leiste“).
 Eingeklappt bleibt nur die Lasche ▼ in der Mitte sichtbar und anklickbar: das Fenster wird
 durchsichtig und nimmt Klicks nur noch auf der Lasche an, der Rest geht ans Programm darunter.
-Ein Druck auf „Fertig“ beendet das Programm, das Kind ist wieder auf der Startseite.
+Ein Druck auf „Zurück“ beendet das Programm, das Kind ist wieder auf der Startseite.
 
 Zwei Arten:
   fertigfenster --titel Netflix --video netflix --start https://www.netflix.com/login
@@ -17,7 +17,7 @@ Zwei Arten:
   fertigfenster --titel Lernspiele -- gcompris-qt --fullscreen --enable-kioskmode …
       Beliebiges Programm (GCompris hat im Kiosk-Modus keinen eigenen Beenden-Knopf).
 
-Beenden: Knopf „Fertig“, Ende des Programms oder SIGTERM (der Dienst beendet bei Zeitende alle
+Beenden: Knopf „Zurück“, Ende des Programms oder SIGTERM (der Dienst beendet bei Zeitende alle
 Apps mit pkill) – in jedem Fall wird auch das gestartete Programm beendet.
 """
 import argparse

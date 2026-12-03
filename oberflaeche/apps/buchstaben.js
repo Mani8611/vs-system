@@ -170,6 +170,7 @@ function fortschritt() {
 }
 
 function rundeEnde() {
+  if ($("spiel").hidden) return;   // Kind ist inzwischen mit „Zurück“ zur Auswahl gegangen
   const richtig = ergebnisse.filter((e) => e).length;
   $("spiel").hidden = true;
   $("ende").hidden = false;
@@ -190,5 +191,12 @@ $("wahl-lesen").addEventListener("click", () => rundeStarten("lesen"));
 $("nochmal").addEventListener("click", () => rundeStarten(modus));
 $("andere").addEventListener("click", auswahlZeigen);
 $("sterne").textContent = `⭐ ${sterne}`;
+
+// „Zurück“ im Spiel oder am Ende führt zur Auswahl, erst von dort zur Startseite
+KsApp.ebeneZurueck = () => {
+  if (!$("auswahl").hidden) return false;
+  auswahlZeigen();
+  return true;
+};
 
 KsApp.start("buchstaben");

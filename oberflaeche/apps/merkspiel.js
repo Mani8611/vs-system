@@ -104,6 +104,7 @@ function umdrehen(karte) {
 }
 
 function spielEnde() {
+  if ($("spiel").hidden) return;   // Kind ist inzwischen mit „Zurück“ zur Auswahl gegangen
   $("spiel").hidden = true;
   $("ende").hidden = false;
   $("ende-text").textContent = `Du hast ${zuege} Züge gebraucht.`;
@@ -112,5 +113,12 @@ function spielEnde() {
 
 $("nochmal").addEventListener("click", () => spielStarten(groesse));
 $("andere").addEventListener("click", auswahlZeigen);
+
+// „Zurück“ im Spiel oder am Ende führt zur Auswahl, erst von dort zur Startseite
+KsApp.ebeneZurueck = () => {
+  if (!$("auswahl").hidden) return false;
+  auswahlZeigen();
+  return true;
+};
 
 KsApp.start("merkspiel").then(auswahlZeigen);

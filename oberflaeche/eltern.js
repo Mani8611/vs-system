@@ -4,6 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const token = sessionStorage.getItem("elternToken");
 let gewaehltesNetz = null;
+let gewaehlterTag = null;   // Tag in „Was wurde gemacht?“ (JJJJ-MM-TT)
 
 function zurueckZumKind() {
   sessionStorage.removeItem("elternToken");
@@ -18,6 +19,66 @@ async function elternApi(pfad, daten = {}) {
     if (e.status === 401) zurueckZumKind();
     throw e;
   }
+}
+
+/** „Was wurde gemacht?“: Minuten je Programm und Startzeiten des gewählten Tages. */
+function taetigZeigen(u) {
+  $("taetig-titel").textContent = `Was hat ${u.kind_name} gemacht?`;
+  const programm = Object.fromEntries(u.apps.map((a) => [a.id, a]));
+  if (!u.tage.some((t) => t.tag === gewaehlterTag)) gewaehlterTag = u.tage[u.tage.length - 1].tag;
+  const wahl = $("tag-wahl");
+  wahl.replaceChildren();
+  u.tage.forEach((t, i) => {
+    const knopf = document.createElement("button");
+    knopf.type = "button";
+    knopf.className = "tag-knopf" + (t.tag === gewaehlterTag ? " gewaehlt" : "");
+    knopf.textContent = i === u.tage.length - 1 ? "Heute"
+      : new Date(t.tag + "T12:00:00").toLocaleDateString("de-AT", { weekday: "short", day: "numeric", month: "numeric" });
+    knopf.setAttribute("aria-pressed", String(t.tag === gewaehlterTag));
+    knopf.addEventListener("click", () => { gewaehlterTag = t.tag; taetigZeigen(u); });
+    wahl.append(knopf);
+  });
+
+  const tag = u.tage.find((t) => t.tag === gewaehlterTag);
+  const apps = tag.apps || [];
+  const liste = $("taetig-liste");
+  liste.replaceChildren();
+  if (!apps.length) {
+    const leer = document.createElement("p");
+    leer.className = "hinweis";
+    leer.textContent = (tag.starts || []).length ? "Nur ganz kurz – unter einer Minute." : "An diesem Tag wurde nichts gemacht.";
+    liste.append(leer);
+  }
+  const max = Math.max(...apps.map((a) => a.minuten), 1);
+  for (const a of apps) {
+    const p = programm[a.id] || { name: a.id, symbol: "" };
+    const zeile = document.createElement("div");
+    zeile.className = "taetig";
+    const name = document.createElement("span");
+    name.className = "taetig-name";
+    name.textContent = `${p.symbol} ${p.name}`;
+    const balken = document.createElement("span");
+    balken.className = "taetig-balken";
+    const fuellung = document.createElement("i");
+    fuellung.style.width = Math.max(3, (a.minuten / max) * 100) + "%";
+    if (a.id === "hoerbuecher") fuellung.classList.add("hoeren");
+    balken.append(fuellung);
+    const wert = document.createElement("span");
+    wert.className = "taetig-wert";
+    wert.textContent = minutenText(a.minuten);
+    zeile.append(name, balken, wert);
+    liste.append(zeile);
+  }
+
+  const starts = tag.starts || [];
+  $("starts-titel").hidden = !starts.length;
+  $("starts").replaceChildren(...starts.map((s) => {
+    const p = programm[s.id] || { name: s.id, symbol: "" };
+    const eintrag = document.createElement("span");
+    eintrag.className = "start";
+    eintrag.textContent = `${s.zeit} ${p.symbol} ${p.name}`;
+    return eintrag;
+  }));
 }
 
 async function laden() {
@@ -50,6 +111,8 @@ async function laden() {
     spalte.append(wert, balken, datum);
     tage.append(spalte);
   }
+
+  taetigZeigen(u);
 
   $("limit_schultag").value = u.limit_schultag;
   $("limit_wochenende").value = u.limit_wochenende;

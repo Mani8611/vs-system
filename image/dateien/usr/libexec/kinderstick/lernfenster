@@ -2,7 +2,7 @@
 """Kinder-Stick – Lernfenster.
 
 Zeigt eine freigegebene Lern-Webseite (z. B. ANTON) in einem eigenen Fenster mit großem
-„Fertig“-Knopf. Navigation ist nur zu den erlaubten Domains möglich, alles andere wird
+„Zurück“-Knopf. Navigation ist nur zu den erlaubten Domains möglich, alles andere wird
 ignoriert. Anmeldedaten (Cookies) bleiben im Kinderkonto gespeichert.
 
 Aufruf: lernfenster --titel ANTON --start https://anton.app/de/ --erlaubt anton.app[,weitere.at]
@@ -19,7 +19,7 @@ gi.require_version("WebKit", "6.0")
 from gi.repository import Gio, Gtk, WebKit  # noqa: E402
 
 sys.path.insert(0, "/usr/lib/kinderstick")
-import kopfleiste  # noqa: E402  (gemeinsame Kopfleiste mit Fertig-Knopf, Restzeit, Einklappen)
+import kopfleiste  # noqa: E402  (gemeinsame Kopfleiste mit Zurück-Knopf, Restzeit, Einklappen)
 
 
 FEHLERSEITE = """<!doctype html><html lang="de"><meta charset="utf-8">
@@ -29,7 +29,7 @@ flex-direction:column;align-items:center;justify-content:center;height:100vh;mar
 <h1 style="font-size:40px;margin:16px 0 8px">Kein Internet</h1>
 <p style="font-size:24px;max-width:700px">Dieses Programm braucht Internet.<br>
 Bitte Mama oder Papa: im Eltern-Bereich (Schloss unten rechts) das WLAN verbinden.</p>
-<p style="font-size:20px;color:#5C6B73">Tippe oben links auf „Fertig“.</p>
+<p style="font-size:20px;color:#5C6B73">Tippe oben links auf „Zurück“.</p>
 </body></html>"""
 
 

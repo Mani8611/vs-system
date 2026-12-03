@@ -1,6 +1,15 @@
 "use strict";
 // Kinder-Stick – gemeinsame Hilfsfunktionen
 
+/** Farbe der Kopfleiste (wählt das Kind im Bilder-Dialog). Gemerkt im Browser, damit sie beim
+ *  Öffnen einer Seite sofort stimmt – die gültige Farbe kommt mit /api/status. */
+function kopfFarbeSetzen(farbe) {
+  if (!/^#[0-9A-Fa-f]{6}$/.test(farbe || "")) return;
+  document.documentElement.style.setProperty("--kopf", farbe);
+  try { localStorage.setItem("ks-kopf-farbe", farbe); } catch (e) { /* ohne Speicher geht es auch */ }
+}
+try { kopfFarbeSetzen(localStorage.getItem("ks-kopf-farbe")); } catch (e) { /* Standardfarbe */ }
+
 /** Ruft den lokalen Dienst auf. Ohne daten: GET, mit daten: POST (JSON). */
 async function api(pfad, daten) {
   if (window.KS_VORSCHAU_API) return window.KS_VORSCHAU_API(pfad, daten || {}, daten !== undefined);   // nur Vorschau (file://)

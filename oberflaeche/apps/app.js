@@ -9,7 +9,7 @@ const KsApp = {
 
   /** Startet den Rahmen; wartet auf die erste Antwort des Dienstes. */
   async start(appId) {
-    document.getElementById("zurueck").addEventListener("click", () => KsApp.zurueck());
+    document.getElementById("zurueck").addEventListener("click", () => KsApp.schrittZurueck());
     KsApp.zeitAnlegen();
     await KsApp.pruefen(appId);
     setInterval(() => KsApp.pruefen(appId), 15000);
@@ -17,7 +17,8 @@ const KsApp = {
 
   async pruefen(appId) {
     try {
-      const s = await api("/api/status");
+      const s = await api("/api/status?app=" + encodeURIComponent(appId));   // meldet: Programm ist offen
+      kopfFarbeSetzen(s.kopf_farbe);
       const app = s.apps.find((a) => a.id === appId);
       // Apps mit „auch_gesperrt“ (Hörbücher) bleiben in der Schlafenszeit und nach Zeitende offen
       if (!s.eingerichtet || !app || (s.gesperrt && !app.auch_gesperrt)) {
@@ -64,6 +65,15 @@ const KsApp = {
     return api("/api/hintergrund-aus-bild", { bild });
   },
 
+  /** Knopf „Zurück“: eine Ebene zurück. Programme mit mehreren Ansichten setzen
+   *  KsApp.ebeneZurueck – eine Funktion, die true liefert, wenn sie selbst zurückgegangen ist. */
+  ebeneZurueck: null,
+  schrittZurueck() {
+    if (KsApp.ebeneZurueck && KsApp.ebeneZurueck()) return;
+    KsApp.zurueck();
+  },
+
+  /** Zur Startseite (auch erzwungen, z. B. wenn die Zeit um ist). */
   zurueck() {
     location.href = "../index.html";
   },

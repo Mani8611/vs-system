@@ -6,6 +6,7 @@ let letzteApps = "";
 let letzterGrund = null;
 let letzteNochErlaubt = "";
 let letzteEigene = "";
+let letzteFarben = "";
 let eigeneHintergruende = [];   // [{id, url}] – eigene Bilder (Eltern-Bereich, Malen, Kamera)
 
 async function aktualisieren() {
@@ -29,6 +30,13 @@ async function aktualisieren() {
     letzteEigene = eigeneStand;
   }
   hintergrundSetzen(s.hintergrund);
+  kopfFarbeSetzen(s.kopf_farbe);
+  const farbStand = JSON.stringify(s.kopf_farben || []);
+  if (farbStand !== letzteFarben) {
+    farbenBauen(s.kopf_farben || []);
+    letzteFarben = farbStand;
+  }
+  farbeMarkieren(s.kopf_farbe);
 
   // Restzeit
   const rest = s.rest_minuten;
@@ -183,6 +191,39 @@ function galerieBauen() {
       }
     });
     el("hg-galerie").append(knopf);
+  }
+}
+
+// ---------- Farbe der Kopfleiste ----------
+function farbenBauen(farben) {
+  el("farb-wahl").replaceChildren();
+  for (const f of farben) {
+    const knopf = document.createElement("button");
+    knopf.type = "button";
+    knopf.className = "farb-knopf";
+    knopf.style.background = f.farbe;
+    knopf.dataset.farbe = f.farbe;
+    knopf.title = f.name;
+    knopf.setAttribute("aria-label", f.name);
+    knopf.addEventListener("click", async () => {
+      vorlesen(f.name);
+      kopfFarbeSetzen(f.farbe);
+      farbeMarkieren(f.farbe);
+      try {
+        await api("/api/kopffarbe", { farbe: f.id });
+      } catch (e) {
+        aktualisieren();
+      }
+    });
+    el("farb-wahl").append(knopf);
+  }
+}
+
+function farbeMarkieren(farbe) {
+  for (const k of el("farb-wahl").children) {
+    const an = k.dataset.farbe === farbe;
+    k.classList.toggle("gewaehlt", an);
+    k.textContent = an ? "✔" : "";
   }
 }
 

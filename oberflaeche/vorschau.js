@@ -25,10 +25,10 @@
     { id: "merkspiel", name: "Merkspiel", symbol: "🧠", seite: "apps/merkspiel.html" },
     { id: "kamera", name: "Kamera", symbol: "📷", seite: "apps/kamera.html" },
     { id: "hoerbuecher", name: "Hörbücher", symbol: "🎧", seite: "apps/hoerbuecher.html", auch_gesperrt: true },
-    { id: "gcompris", name: "Lernspiele", symbol: "🧩", beschreibung: "GCompris: rund 195 Lernaktivitäten für 2- bis 10-Jährige – Buchstaben, Zählen, Uhr und Geld, Puzzles, Labyrinthe, Tiere, Musik. Auf dem Stick nur die Schwierigkeitsstufen passend zur Klasse, im Vollbild mit Kopfleiste (Fertig, Restzeit, einklappbar)." },
+    { id: "gcompris", name: "Lernspiele", symbol: "🧩", beschreibung: "GCompris: rund 195 Lernaktivitäten für 2- bis 10-Jährige – Buchstaben, Zählen, Uhr und Geld, Puzzles, Labyrinthe, Tiere, Musik. Auf dem Stick nur die Schwierigkeitsstufen passend zur Klasse, im Vollbild mit Kopfleiste (Zurück, Restzeit, einklappbar)." },
     { id: "anton", name: "ANTON", symbol: "📚", beschreibung: "ANTON: Lern-App nach Lehrplan – Deutsch, Mathematik, Sachunterricht. Die Klasse wird in ANTON gewählt. Braucht Internet." },
-    { id: "netflix", name: "Netflix", symbol: "🎬", standard_aus: true, beschreibung: "Netflix im Kinderprofil, im Vollbild mit Kopfleiste (Fertig, Restzeit, einklappbar). Eigenes Abo nötig; Erwachsenen-Profile in Netflix mit PIN sperren. Erscheint erst, wenn die Eltern die Kachel freischalten." },
-    { id: "disney", name: "Disney+", symbol: "🏰", standard_aus: true, beschreibung: "Disney+ im Kinderprofil, im Vollbild mit Kopfleiste (Fertig, Restzeit, einklappbar). Eigenes Abo nötig; Erwachsenen-Profile in Disney+ mit PIN sperren. Erscheint erst, wenn die Eltern die Kachel freischalten." },
+    { id: "netflix", name: "Netflix", symbol: "🎬", standard_aus: true, beschreibung: "Netflix im Kinderprofil, im Vollbild mit Kopfleiste (Zurück, Restzeit, einklappbar). Eigenes Abo nötig; Erwachsenen-Profile in Netflix mit PIN sperren. Erscheint erst, wenn die Eltern die Kachel freischalten." },
+    { id: "disney", name: "Disney+", symbol: "🏰", standard_aus: true, beschreibung: "Disney+ im Kinderprofil, im Vollbild mit Kopfleiste (Zurück, Restzeit, einklappbar). Eigenes Abo nötig; Erwachsenen-Profile in Disney+ mit PIN sperren. Erscheint erst, wenn die Eltern die Kachel freischalten." },
   ];
   const STANDARD = {
     eingerichtet: false, kind_name: "", schulstufe: 1, pin: "",
@@ -99,6 +99,14 @@
   }
 
   let letzteZaehlung = Date.now();
+  const KOPF_FARBEN = [   // wie KOPF_FARBEN im Dienst
+    { id: "gruen", name: "Wald", farbe: "#1B4332" }, { id: "blau", name: "Meer", farbe: "#1D4E89" },
+    { id: "tuerkis", name: "Türkis", farbe: "#0F6E73" }, { id: "lila", name: "Lila", farbe: "#5B2A86" },
+    { id: "beere", name: "Beere", farbe: "#A23B72" }, { id: "rot", name: "Rot", farbe: "#A4262C" },
+    { id: "orange", name: "Orange", farbe: "#B5541C" }, { id: "schoko", name: "Schoko", farbe: "#6B4226" },
+    { id: "nacht", name: "Nacht", farbe: "#2B2D42" },
+  ];
+
   function zeitZaehlen() {
     const jetzt = Date.now();
     const kinderSeite = document.body && (document.body.classList.contains("kind") || document.body.classList.contains("kind-app"))
@@ -124,7 +132,7 @@
     const fertig = document.createElement("button");
     fertig.type = "button";
     fertig.className = "knopf";
-    fertig.textContent = "✔  Fertig – zurück";
+    fertig.textContent = "⬅  Zurück";
     fertig.addEventListener("click", () => fenster.remove());
     kopf.append(fertig);
     const inhalt = document.createElement("div");
@@ -159,8 +167,14 @@
           eingerichtet: z.eingerichtet, kind_name: z.kind_name, gesperrt: s.gesperrt, grund: s.grund,
           rest_minuten: Math.floor(s.rest), limit_minuten: s.gesamt, schlafen_bis: z.schlafen_bis, apps: erlaubt(),
           hintergrund: z.hintergrund || "standard", schulstufe: z.schulstufe, eigene_hintergruende: z.eigene || [],
+          kopf_farbe: (KOPF_FARBEN.find((f) => f.id === z.kopf_farbe) || KOPF_FARBEN[0]).farbe, kopf_farben: KOPF_FARBEN,
           uhrzeit: new Date().toTimeString().slice(0, 5),
         };
+      case "/api/kopffarbe":
+        if (!KOPF_FARBEN.some((f) => f.id === d.farbe)) fehler(400, "Diese Farbe gibt es nicht.");
+        z.kopf_farbe = d.farbe;
+        speichern();
+        return { ok: true };
       case "/api/hintergrund":
         z.hintergrund = d.hintergrund;
         speichern();
@@ -271,7 +285,12 @@
         for (let i = 6; i >= 0; i--) {
           const t = new Date(Date.now() - i * 864e5);
           const tag = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
-          tage.push({ tag, minuten: i === 0 ? Math.floor(z.minuten) : (z.verlauf[6 - i] || 0), bonus: 0 });
+          const minuten = i === 0 ? Math.floor(z.minuten) : (z.verlauf[6 - i] || 0);
+          // Beispiel-Tätigkeiten: Bildschirmzeit auf ein paar Programme verteilt, dazu etwas Hören
+          const apps = minuten ? [{ id: "rechnen", minuten: Math.ceil(minuten * 0.5) }, { id: "gcompris", minuten: Math.floor(minuten * 0.3) },
+            { id: "malen", minuten: Math.floor(minuten * 0.2) }, { id: "hoerbuecher", minuten: 20 }].filter((a) => a.minuten > 0) : [];
+          const starts = minuten ? [{ zeit: "15:02", id: "rechnen" }, { zeit: "15:20", id: "gcompris" }, { zeit: "15:41", id: "malen" }, { zeit: "19:35", id: "hoerbuecher" }] : [];
+          tage.push({ tag, minuten, bonus: 0, apps, starts });
         }
         const frei = new Set(erlaubt().map((a) => a.id));
         return {

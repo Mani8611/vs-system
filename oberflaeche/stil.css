@@ -26,7 +26,7 @@ body.kind { display: flex; flex-direction: column; user-select: none; overflow: 
 
 .kopf {
   display: flex; align-items: center; justify-content: space-between; gap: 32px;
-  padding: 24px 40px; background: var(--gruen); color: var(--weiss);
+  padding: 24px 40px; background: var(--kopf, var(--gruen)); color: var(--weiss);
 }
 .kopf h1 { margin: 0; font-size: 40px; }
 
@@ -121,6 +121,20 @@ input:focus, select:focus { outline: none; border-color: var(--mint); }
 .tag { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; font-size: 13px; color: var(--grau); }
 .tag-balken { width: 100%; max-width: 48px; background: var(--mint); border-radius: 6px 6px 0 0; min-height: 2px; }
 
+.tag-wahl { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.tag-knopf { border: 2px solid #CFDDD5; border-radius: 999px; padding: 6px 14px; background: var(--weiss); font: inherit; font-size: 15px; color: var(--gruen); cursor: pointer; }
+.tag-knopf.gewaehlt { background: var(--gruen); border-color: var(--gruen); color: var(--weiss); }
+.taetig-liste { display: flex; flex-direction: column; gap: 10px; }
+.taetig { display: grid; grid-template-columns: minmax(120px, 200px) 1fr auto; gap: 12px; align-items: center; font-size: 17px; }
+.taetig-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.taetig-balken { height: 14px; background: var(--hell); border-radius: 7px; overflow: hidden; }
+.taetig-balken i { display: block; height: 100%; background: var(--mint); border-radius: 7px; }
+.taetig-balken i.hoeren { background: #9B72CF; }
+.taetig-wert { color: var(--grau); font-size: 15px; min-width: 70px; text-align: right; }
+.taetig-unter { font-size: 17px; color: var(--gruen); margin: 20px 0 8px; }
+.starts { display: flex; gap: 6px; flex-wrap: wrap; }
+.start { background: var(--hell); border-radius: 8px; padding: 4px 10px; font-size: 14px; color: var(--text); }
+
 .app-liste { display: flex; flex-direction: column; gap: 10px; }
 .app-liste label { display: flex; align-items: center; gap: 12px; font-size: 18px; }
 .app-liste input { width: 22px; height: 22px; }
@@ -181,6 +195,15 @@ body.kind:not([data-hintergrund="standard"]) .sperre {
   box-shadow: inset 0 0 0 2px rgba(27, 67, 50, 0.15);
 }
 .hg-bild[data-hintergrund="standard"] { background-color: var(--hell); }
+.hg-untertitel { font-size: 26px; color: var(--gruen); margin: 24px 0 12px; text-align: center; }
+.farb-wahl { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.farb-knopf {
+  width: 72px; height: 72px; border-radius: 50%; border: 4px solid var(--weiss); cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2); font-size: 30px; color: var(--weiss);
+}
+.farb-knopf.gewaehlt { outline: 5px solid var(--gelb); outline-offset: 2px; }
+.farb-knopf:focus-visible { outline: 5px solid var(--gelb); }
+.hg-dialog { max-height: calc(100vh - 32px); overflow-y: auto; }
 
 /* ---------- Abschied beim Ausschalten ---------- */
 .aus-hinweis {

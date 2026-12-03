@@ -51,6 +51,21 @@ NUTZ_DATEI = DATEN / "nutzung.json"
 EIGENE_HG = DATEN / "hintergruende"     # eigene Hintergrundbilder (JPEG)
 HOERBUECHER = DATEN / "hoerbuecher"     # eigene Hörbücher (ein Ordner je Hörbuch)
 HOERREIHEN = Path(os.environ.get("KS_HOERREIHEN", "/usr/share/kinderstick/hoerreihen.json"))
+# Farben für die Kopfleiste (Startseite, eigene Programme, Leiste über Lernspielen/Netflix) –
+# das Kind wählt sie im Bilder-Dialog. Alle dunkel genug für weiße Schrift.
+KOPF_FARBEN = [
+    ("gruen", "Wald", "#1B4332"),
+    ("blau", "Meer", "#1D4E89"),
+    ("tuerkis", "Türkis", "#0F6E73"),
+    ("lila", "Lila", "#5B2A86"),
+    ("beere", "Beere", "#A23B72"),
+    ("rot", "Rot", "#A4262C"),
+    ("orange", "Orange", "#B5541C"),
+    ("schoko", "Schoko", "#6B4226"),
+    ("nacht", "Nacht", "#2B2D42"),
+]
+KOPF_FARBE = {i: f for i, _, f in KOPF_FARBEN}
+MAX_STARTS = 80                        # gemerkte Programmstarts pro Tag (Übersicht im Eltern-Bereich)
 HOER_PAUSE = 70                        # Sekunden: so lange gilt das Kind nach dem letzten Lebenszeichen der Hörbücher als „hörend“
 EIGEN_ID = re.compile(r"eigen-[0-9a-f]{12}")
 MAC = re.compile(r"[0-9A-F]{2}(:[0-9A-F]{2}){5}")
@@ -83,6 +98,7 @@ STANDARD = {
     "gesperrte_apps": [],        # von den Eltern gesperrte Apps; alle anderen sind frei
     "freigeschaltete_apps": [],  # Apps mit "standard_aus" (Netflix, Disney+), die die Eltern freigeschaltet haben
     "hintergrund": "standard",   # vom Kind gewählt (Datei in oberflaeche/hintergruende/)
+    "kopf_farbe": "gruen",       # vom Kind gewählt (KOPF_FARBEN)
     "hoerreihen_aus": [],        # Hörspiel-Reihen aus dem Internet, die die Eltern ausgeschaltet haben
 }
 
@@ -137,6 +153,11 @@ nutzung = laden(NUTZ_DATEI, {})
 APPS = apps_laden()
 hoer = hoeren.Hoeren(HOERBUECHER, HOERREIHEN)
 letzte_hoerzeit = 0.0   # letztes Lebenszeichen der Hörbücher (Hören zählt nicht zur Bildschirmzeit)
+# Welches Programm gerade offen ist (für „Was hat das Kind gemacht?“): eigene Programme melden sich
+# über /api/status?app=<id>, die Kopfleiste über Lernspielen/ANTON/Netflix mit ?app=programm –
+# dann zählt das zuletzt gestartete Programm mit eigenem Fenster.
+offen = {"app": None, "zeit": 0.0}
+zuletzt_fenster = None
 
 
 # ---------------------------------------------------------------- Zeitlogik
@@ -371,6 +392,8 @@ def status():
             "limit_minuten": int(gesamt),
             "schlafen_bis": einst["schlafen_bis"],
             "hintergrund": einst.get("hintergrund", "standard"),
+            "kopf_farbe": KOPF_FARBE.get(einst.get("kopf_farbe"), KOPF_FARBE["gruen"]),
+            "kopf_farben": [{"id": i, "name": n, "farbe": f} for i, n, f in KOPF_FARBEN],
             "eigene_hintergruende": [{"id": i, "url": f"/eigene-hintergruende/{i}.jpg"}
                                      for i in eigene_hintergruende()],
             "schulstufe": einst["schulstufe"],
@@ -512,7 +535,10 @@ def eltern_uebersicht():
         for i in range(6, -1, -1):
             tag = (datetime.now() - timedelta(days=i)).strftime("%Y-%m-%d")
             eintrag = nutzung.get(tag, {"minuten": 0, "bonus": 0})
-            tage.append({"tag": tag, "minuten": int(eintrag["minuten"]), "bonus": eintrag["bonus"]})
+            apps = sorted(((round(m), i) for i, m in (eintrag.get("apps") or {}).items()), reverse=True)
+            tage.append({"tag": tag, "minuten": int(eintrag["minuten"]), "bonus": eintrag["bonus"],
+                         "apps": [{"id": i, "minuten": m} for m, i in apps if m > 0],
+                         "starts": [{"zeit": z, "id": i} for z, i in eintrag.get("starts") or []]})
         erlaubt = {a["id"] for a in erlaubte_apps()}
         return 200, {
             "kind_name": einst["kind_name"],
@@ -746,6 +772,16 @@ def kind_hintergrund(d):
     return 200, {"ok": True}
 
 
+def kind_kopffarbe(d):
+    wahl = d.get("farbe")
+    if not isinstance(wahl, str) or wahl not in KOPF_FARBE:
+        return 400, {"fehler": "Diese Farbe gibt es nicht."}
+    with sperre:
+        einst["kopf_farbe"] = wahl
+        speichern(EINST_DATEI, einst)
+    return 200, {"ok": True}
+
+
 ausschalten_laeuft = False
 ausschalt_fehler = ""   # letzte Fehlermeldung beim Ausschalten – zeigt die Oberfläche an
 
@@ -795,7 +831,17 @@ def ausschalten():
     return 200, {"ok": True}
 
 
+def lebenszeichen(app_id):
+    """Ein Programm meldet sich (siehe „offen“)."""
+    with sperre:
+        if app_id == "programm":
+            app_id = zuletzt_fenster
+        if app_id in {a["id"] for a in APPS}:
+            offen["app"], offen["zeit"] = app_id, time.time()
+
+
 def kind_starten(d):
+    global zuletzt_fenster
     with sperre:
         gesperrt, _, _, _ = zustand()
         app = next((a for a in erlaubte_apps() if a["id"] == d.get("app")), None)
@@ -803,6 +849,13 @@ def kind_starten(d):
         return 404, {"fehler": "Dieses Programm ist nicht freigegeben."}
     if gesperrt and not app.get("auch_gesperrt"):   # Hörbücher gehen auch zur Schlafenszeit
         return 423, {"fehler": "Für heute ist Schluss."}
+    with sperre:
+        starts = tag_eintrag().setdefault("starts", [])
+        starts.append([datetime.now().strftime("%H:%M"), app["id"]])
+        del starts[:-MAX_STARTS]
+        if not app.get("seite"):
+            zuletzt_fenster = app["id"]
+        speichern(NUTZ_DATEI, nutzung)
     if app.get("seite"):
         # Eigenes Programm der Oberfläche – die Startseite wechselt selbst dorthin
         return 200, {"ok": True, "seite": app["seite"]}
@@ -819,14 +872,22 @@ def zeit_schleife():
         time.sleep(TAKT)
         with sperre:
             gesperrt, _, _, _ = zustand()
-            hoert = time.time() - letzte_hoerzeit < HOER_PAUSE   # Hören zählt nicht
-            if einst["eingerichtet"] and not gesperrt and not hoert and kind_aktiv():
+            jetzt = time.time()
+            hoert = jetzt - letzte_hoerzeit < HOER_PAUSE   # Hören zählt nicht
+            aktiv = einst["eingerichtet"] and kind_aktiv()
+            if aktiv and not gesperrt and not hoert:
                 tag_eintrag()["minuten"] += TAKT / 60
                 zaehler += 1
-                if zaehler >= SPEICHERN_ALLE:
-                    zaehler = 0
-                    alte_tage_entfernen()
-                    speichern(NUTZ_DATEI, nutzung)
+            # Für die Übersicht der Eltern: welches Programm war offen?
+            taetig = "hoerbuecher" if hoert else (offen["app"] if jetzt - offen["zeit"] < HOER_PAUSE else None)
+            if aktiv and taetig:
+                apps = tag_eintrag().setdefault("apps", {})
+                apps[taetig] = apps.get(taetig, 0.0) + TAKT / 60
+                zaehler += 1
+            if zaehler >= SPEICHERN_ALLE:
+                zaehler = 0
+                alte_tage_entfernen()
+                speichern(NUTZ_DATEI, nutzung)
             gesperrt, _, _, _ = zustand()
         if gesperrt:
             apps_beenden()
@@ -964,6 +1025,9 @@ class Anfrage(BaseHTTPRequestHandler):
             return self.json_antwort(403, {"fehler": "Verboten."})
         pfad = self.path.split("?", 1)[0]
         if pfad == "/api/status":
+            app_id = (urllib.parse.parse_qs(self.path.partition("?")[2]).get("app") or [""])[0]
+            if app_id:
+                lebenszeichen(app_id)
             return self.json_antwort(200, status())
         if pfad == "/api/lautstaerke":
             return self.json_antwort(*lautstaerke())
@@ -1034,6 +1098,8 @@ class Anfrage(BaseHTTPRequestHandler):
                 code, antwort = kind_starten(d)
             elif pfad == "/api/hintergrund":
                 code, antwort = kind_hintergrund(d)
+            elif pfad == "/api/kopffarbe":
+                code, antwort = kind_kopffarbe(d)
             elif pfad == "/api/hintergrund-aus-bild":
                 code, antwort = bild_speichern(d, als_hintergrund=True)
             elif pfad == "/api/lautstaerke":
