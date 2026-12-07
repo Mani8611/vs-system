@@ -2,7 +2,7 @@
 
 Bootfähiges Linux-System (bootc, Fedora Silverblue 45) mit Kiosk-Oberfläche und lokalem Steuerdienst.
 
-> Frühe Entwicklung, nicht auf echter Hardware getestet.
+> In Entwicklung. Läuft auf Test-Hardware (UEFI-Laptops, Abbild für USB-Sticks ab 16 GB). Technische Details und Änderungen je Testrunde: [`doku/technik-phase1.md`](doku/technik-phase1.md).
 
 ## Aufbau
 

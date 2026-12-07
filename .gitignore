@@ -9,3 +9,6 @@ __pycache__/
 *.tmp
 # Vorschaubilder
 _vorschau/
+# Hinweise für KI-Assistenten (verweisen auf intern/)
+CLAUDE.md
+AGENTS.md

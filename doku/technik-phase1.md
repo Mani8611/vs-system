@@ -1,8 +1,8 @@
 # Technik Phase 1 – Stick-Image
 
-Stand: 20.11.2026 · Status: **Grundgerüst geschrieben, noch nie gebaut oder getestet.**
-Geschrieben auf einem Windows-Rechner ohne Linux/Python – Bau per GitHub Actions, Test auf einem separaten Test-Laptop.
-Geprüft wurden nur: JavaScript-Syntax (`node --check`), JSON-Dateien, Unix-Zeilenenden.
+Stand: 07.12.2026 · Status: **läuft auf Test-Hardware** (7 Testrunden seit 24.11.2026, Änderungen je Runde am Ende dieser Datei).
+Entwickelt auf einem Windows-Rechner ohne Linux/Python – Bau und API-Tests per GitHub Actions, Test auf einem separaten Test-Laptop.
+Die Abschnitte „Aufbau“ und „Ungetestete Annahmen“ stammen aus der Anfangszeit; maßgeblich sind die Änderungsabschnitte unten.
 
 ---
 
