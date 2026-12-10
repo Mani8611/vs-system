@@ -10,6 +10,15 @@ function kopfFarbeSetzen(farbe) {
 }
 try { kopfFarbeSetzen(localStorage.getItem("ks-kopf-farbe")); } catch (e) { /* Standardfarbe */ }
 
+/** Tastenkürzel, die das Kiosk-Fenster schließen würden (Strg+W/F4/T/N/Q), wirkungslos machen.
+ *  Firefox lässt das zu, weil permissions.default.shortcuts = 1 (Image: firefox/…/kinderstick.js). */
+window.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && ["w", "f4", "t", "n", "q"].includes(e.key.toLowerCase())) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}, true);
+
 /** Ruft den lokalen Dienst auf. Ohne daten: GET, mit daten: POST (JSON). */
 async function api(pfad, daten) {
   if (window.KS_VORSCHAU_API) return window.KS_VORSCHAU_API(pfad, daten || {}, daten !== undefined);   // nur Vorschau (file://)
