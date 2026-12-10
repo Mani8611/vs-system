@@ -218,6 +218,7 @@ body.kind:not([data-hintergrund="standard"]) .sperre {
 .ton-dialog { width: min(560px, calc(100% - 32px)); }
 .ton-reihe { display: flex; align-items: center; gap: 16px; font-size: 36px; }
 .ton-regler { flex: 1; height: 40px; accent-color: var(--gelb); padding: 0; border: none; }
+.hell-titel { margin-top: 28px; }
 .ton-hinweis { color: var(--grau); font-size: 17px; text-align: center; margin: 16px 0 0; }
 
 /* ---------- Eltern: Bluetooth und eigene Bilder ---------- */

@@ -143,6 +143,21 @@ el("ton-knopf").addEventListener("click", async () => {
     el("ton-hinweis").textContent = "Der Ton lässt sich gerade nicht einstellen.";
   }
 });
+// Helligkeit im selben Dialog – ohne steuerbare Beleuchtung (z. B. Bildschirm am Kabel) ausgeblendet
+let hellZeit = null;
+el("ton-knopf").addEventListener("click", async () => {
+  try {
+    const h = await api("/api/helligkeit");
+    el("hell-regler").value = h.wert;
+    el("hell-titel").hidden = el("hell-reihe").hidden = false;
+  } catch (e) {
+    el("hell-titel").hidden = el("hell-reihe").hidden = true;
+  }
+});
+el("hell-regler").addEventListener("input", () => {
+  clearTimeout(hellZeit);
+  hellZeit = setTimeout(() => api("/api/helligkeit", { wert: Number(el("hell-regler").value) }).catch(() => {}), 150);
+});
 el("ton-regler").addEventListener("input", () => {
   clearTimeout(tonZeit);   // nicht bei jeder kleinen Bewegung den Dienst fragen
   tonZeit = setTimeout(() => api("/api/lautstaerke", { wert: Number(el("ton-regler").value) }).catch(() => {}), 150);

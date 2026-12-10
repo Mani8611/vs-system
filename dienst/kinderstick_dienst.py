@@ -308,7 +308,27 @@ def wlan_verbinden(ssid, passwort):
     if passwort:
         befehl += ["password", passwort]
     r = ausfuehren(befehl, zeit=60)
+    if r.returncode == 0:
+        wlan_fuer_alle_laptops()
     return r.returncode == 0, (r.stderr or r.stdout).strip()
+
+
+def wlan_fuer_alle_laptops():
+    """Gespeichertes WLAN nicht an die WLAN-Karte dieses Laptops binden: Der Stick wandert zwischen
+    Laptops, das Netz soll sich überall selbst verbinden (ohne Gerätename/MAC, Passwort im Profil)."""
+    try:
+        r = ausfuehren(["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show", "--active"], zeit=10)
+        for zeile in r.stdout.splitlines():
+            felder = nmcli_felder(zeile)
+            if len(felder) >= 2 and felder[1] == "802-11-wireless":
+                ausfuehren(["nmcli", "connection", "modify", felder[0],
+                            "connection.interface-name", "", "802-11-wireless.mac-address", "",
+                            "connection.autoconnect", "yes"], zeit=10)
+                # Passwort im Profil statt im Schlüsselbund des Kontos (offene Netze: Befehl schlägt still fehl)
+                ausfuehren(["nmcli", "connection", "modify", felder[0],
+                            "802-11-wireless-security.psk-flags", "0"], zeit=10)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
 
 # ---------------------------------------------------------------- PIN und Token
@@ -703,6 +723,86 @@ def lautstaerke_setzen(d):
     return 200, {"ok": True, "wert": wert}
 
 
+# ---------------------------------------------------------------- Helligkeit
+# Die Kiosk-Sitzung startet den Helligkeitsdienst von GNOME nicht: Fn-Tasten und Regler fehlen.
+# Der Dienst (root) stellt die Hintergrundbeleuchtung direkt über /sys/class/backlight ein.
+BACKLIGHT = Path("/sys/class/backlight")
+HELL_MIN = 10          # Prozent – nie ganz dunkel
+HELL_START = 70        # Prozent – beim Start mindestens so hell (manche Laptops starten sehr dunkel)
+
+
+def beleuchtung():
+    """Bestes Gerät wie systemd: firmware vor platform vor raw (raw = Grafiktreiber direkt)."""
+    rang = {"firmware": 0, "platform": 1, "raw": 2}
+    try:
+        geraete = [g for g in BACKLIGHT.iterdir() if (g / "max_brightness").exists()]
+    except OSError:
+        return None
+    geraete.sort(key=lambda g: rang.get((g / "type").read_text().strip() if (g / "type").exists() else "", 3))
+    return geraete[0] if geraete else None
+
+
+def helligkeit_lesen():
+    g = beleuchtung()
+    if not g:
+        return None
+    hoechst = int((g / "max_brightness").read_text())
+    jetzt = int((g / "brightness").read_text())
+    return g, hoechst, round(jetzt * 100 / hoechst) if hoechst else 0
+
+
+def helligkeit_schreiben(prozent):
+    stand = helligkeit_lesen()
+    if not stand:
+        return None
+    g, hoechst, _ = stand
+    prozent = max(HELL_MIN, min(100, int(prozent)))
+    (g / "brightness").write_text(str(max(1, round(hoechst * prozent / 100))))
+    return prozent
+
+
+def helligkeit():
+    if TESTMODUS:
+        return 200, {"wert": 80}
+    try:
+        stand = helligkeit_lesen()
+    except (OSError, ValueError):
+        stand = None
+    if not stand:
+        return 503, {"fehler": "Helligkeit nicht verfügbar."}
+    return 200, {"wert": stand[2]}
+
+
+def helligkeit_setzen(d):
+    try:
+        wert = int(d.get("wert"))
+    except (TypeError, ValueError):
+        return 400, {"fehler": "Ungültige Helligkeit."}
+    if TESTMODUS:
+        return 200, {"ok": True, "wert": max(HELL_MIN, min(100, wert))}
+    try:
+        neu = helligkeit_schreiben(wert)
+    except (OSError, ValueError):
+        neu = None
+    if neu is None:
+        return 503, {"fehler": "Helligkeit nicht verfügbar."}
+    return 200, {"ok": True, "wert": neu}
+
+
+def helligkeit_beim_start():
+    """Der Grafiktreiber meldet die Beleuchtung teils erst nach einigen Sekunden an – mehrmals versuchen."""
+    if TESTMODUS:
+        return
+    for warten in (0, 10, 30):
+        time.sleep(warten)
+        try:
+            stand = helligkeit_lesen()
+            if stand and stand[2] < HELL_START:
+                helligkeit_schreiben(HELL_START)
+        except (OSError, ValueError):
+            pass
+
+
 def bluetooth(*argumente, zeit=20):
     return ausfuehren(["bluetoothctl", *argumente], zeit=zeit)
 
@@ -1031,6 +1131,8 @@ class Anfrage(BaseHTTPRequestHandler):
             return self.json_antwort(200, status())
         if pfad == "/api/lautstaerke":
             return self.json_antwort(*lautstaerke())
+        if pfad == "/api/helligkeit":
+            return self.json_antwort(*helligkeit())
         if pfad == "/api/hoeren":
             return self.json_antwort(*hoeren_kind())
         if pfad == "/api/hoerreihe":
@@ -1104,6 +1206,8 @@ class Anfrage(BaseHTTPRequestHandler):
                 code, antwort = bild_speichern(d, als_hintergrund=True)
             elif pfad == "/api/lautstaerke":
                 code, antwort = lautstaerke_setzen(d)
+            elif pfad == "/api/helligkeit":
+                code, antwort = helligkeit_setzen(d)
             elif pfad == "/api/ausschalten":
                 code, antwort = ausschalten()
             elif pfad == "/api/hoeren-aktiv":   # Lebenszeichen der Hörbücher: Zeit läuft nicht
@@ -1129,6 +1233,7 @@ class Anfrage(BaseHTTPRequestHandler):
 def main():
     DATEN.mkdir(mode=0o700, parents=True, exist_ok=True)
     threading.Thread(target=zeit_schleife, daemon=True).start()
+    threading.Thread(target=helligkeit_beim_start, daemon=True).start()
     server = ThreadingHTTPServer(("127.0.0.1", PORT), Anfrage)
     zusatz = " (Testmodus – keine Systembefehle)" if TESTMODUS else ""
     print(f"Kinder-Stick-Dienst läuft auf http://127.0.0.1:{PORT}{zusatz}", flush=True)

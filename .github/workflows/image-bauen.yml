@@ -48,6 +48,8 @@ jobs:
           curl -fsS http://127.0.0.1:8411/api/status
           curl -fsS -o /dev/null http://127.0.0.1:8411/index.html
           curl -fsS http://127.0.0.1:8411/api/lautstaerke
+          curl -fsS http://127.0.0.1:8411/api/helligkeit
+          curl -fsS -X POST -H "Content-Type: application/json" -d '{"wert":60}' http://127.0.0.1:8411/api/helligkeit
           curl -fsS -o /dev/null http://127.0.0.1:8411/apps/kamera.html
           curl -fsS -o /dev/null http://127.0.0.1:8411/apps/hoerbuecher.html
           curl -fsS http://127.0.0.1:8411/api/hoeren

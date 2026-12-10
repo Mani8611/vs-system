@@ -27,7 +27,7 @@
   <div class="unten-links">
     <button id="aus-knopf" class="rund-knopf" type="button" title="Computer ausschalten" aria-label="Computer ausschalten">⏻</button>
     <button id="hg-knopf" class="rund-knopf" type="button" title="Hintergrund aussuchen" aria-label="Hintergrund aussuchen">🖼️</button>
-    <button id="ton-knopf" class="rund-knopf" type="button" title="Lautstärke" aria-label="Lautstärke">🔊</button>
+    <button id="ton-knopf" class="rund-knopf" type="button" title="Lautstärke und Helligkeit" aria-label="Lautstärke und Helligkeit">🔊</button>
   </div>
   <button id="eltern-knopf" class="eltern-knopf" type="button" title="Für Mama und Papa" aria-label="Eltern-Bereich">🔒</button>
 
@@ -53,6 +53,12 @@
       <span aria-hidden="true">🔈</span>
       <input id="ton-regler" class="ton-regler" type="range" min="0" max="100" step="5" aria-label="Lautstärke">
       <span aria-hidden="true">🔊</span>
+    </div>
+    <h2 class="pin-titel hell-titel" id="hell-titel">Wie hell?</h2>
+    <div class="ton-reihe" id="hell-reihe">
+      <span aria-hidden="true">🔅</span>
+      <input id="hell-regler" class="ton-regler" type="range" min="10" max="100" step="5" aria-label="Helligkeit">
+      <span aria-hidden="true">☀️</span>
     </div>
     <p class="ton-hinweis" id="ton-hinweis">Kopfhörer mit Kabel einstecken – der Ton kommt dann von selbst dort heraus.</p>
     <button class="pin-abbrechen" id="ton-schliessen" type="button">Schließen</button>

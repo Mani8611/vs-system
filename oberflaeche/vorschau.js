@@ -34,7 +34,7 @@
     eingerichtet: false, kind_name: "", schulstufe: 1, pin: "",
     limit_schultag: 60, limit_wochenende: 90, schlafen_von: "19:30", schlafen_bis: "07:00",
     erlaubte_apps: null, minuten: 0, bonus: 0, schlafen_simuliert: false,
-    verlauf: [35, 50, 20, 60, 45, 80], eigene: [], lautstaerke: 50,
+    verlauf: [35, 50, 20, 60, 45, 80], eigene: [], lautstaerke: 50, helligkeit: 80,
   };
   const BEISPIEL = { eingerichtet: true, kind_name: "Lena", pin: "1234" };
 
@@ -158,7 +158,7 @@
     // Wie der Dienst: nur diese Adressen gibt es als GET, alles andere nur als POST
     const abfrage = new URLSearchParams(pfad.split("?")[1] || "");
     pfad = pfad.split("?")[0];
-    if (!post && !["/api/status", "/api/lautstaerke", "/api/hoeren", "/api/hoerreihe"].includes(pfad)) fehler(404, "Nicht gefunden.");
+    if (!post && !["/api/status", "/api/lautstaerke", "/api/helligkeit", "/api/hoeren", "/api/hoerreihe"].includes(pfad)) fehler(404, "Nicht gefunden.");
     zeitZaehlen();
     const s = zustand();
     switch (pfad) {
@@ -223,6 +223,10 @@
         z.hoerreihen_aus = REIHEN.filter((r) => !d.an.includes(r.id)).map((r) => r.id);
         speichern();
         return { ok: true };
+      case "/api/helligkeit":
+        if (post) z.helligkeit = Math.max(10, Math.min(100, Number(d.wert)));
+        speichern();
+        return { wert: z.helligkeit || 80 };
       case "/api/lautstaerke":   // ohne „wert“ = Abfrage (in der Vorschau gibt es kein GET/POST)
         if ("wert" in d) z.lautstaerke = Math.max(0, Math.min(100, Number(d.wert)));
         speichern();
